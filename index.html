@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartStock Pro — Enterprise POS & Financial System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        slatebrand: { DEFAULT: '#0F172A', light: '#1E293B', dark: '#020617' },
+                        accent: { DEFAULT: '#F59E0B', dark: '#D97706', light: '#FBBF24' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .workspace-link{padding:9px 12px;border-radius:10px;font-size:12px;font-weight:700;color:#475569;white-space:nowrap}
+        .workspace-link:hover{background:#f1f5f9;color:#0f172a}
+        .workspace-link.bg-slatebrand{background:#0f172a;color:#fff}
+        @media(max-width:640px){.workspace-link{padding:8px 9px;font-size:11px}}
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- SMARTSTOCK AUTHENTICATION -->
+    <div id="auth-modal" class="fixed inset-0 bg-slate-950 z-[100] flex items-center justify-center p-4 overflow-y-auto">
+      <div class="w-full max-w-5xl max-h-[95vh] grid lg:grid-cols-2 bg-white rounded-3xl overflow-hidden shadow-2xl">
+        <div class="hidden lg:flex min-h-[620px] flex-col justify-between bg-slate-950 text-white p-10 xl:p-12">
+          <div><div class="w-14 h-14 rounded-2xl bg-amber-400 text-slate-950 font-black text-2xl grid place-items-center">SS</div><h1 class="text-3xl font-black mt-8">SmartStock <span class="text-amber-400">PRO</span></h1><p class="text-slate-300 mt-3">One intelligent workspace for your shop, staff, stock and sales.</p></div>
+          <div class="space-y-3 text-sm text-slate-300"><p>✓ Multi-barcode inventory</p><p>✓ Separate admin, cashier and supplier access</p><p>✓ Branch and subscription controls</p><p>✓ Sales, stock and financial reporting</p><p class="text-xs text-slate-500 pt-6">Building smarter retail operations.</p></div>
+        </div>
+        <div class="min-w-0 p-6 sm:p-10 lg:p-12 max-h-[95vh] overflow-y-auto flex flex-col justify-center">
+          <div class="flex items-center justify-between mb-7"><div><p class="text-xs uppercase tracking-widest font-bold text-amber-600">Welcome to SmartStock</p><h2 id="auth-title" class="text-2xl font-black text-slate-900 mt-1">Sign in to your shop</h2><p id="auth-subtitle" class="text-sm text-slate-500 mt-1">Use your shop number and your personal login details.</p></div><span class="lg:hidden bg-amber-400 text-slate-950 font-black rounded-xl p-3">SS</span></div>
+          <div class="flex gap-2 p-1 bg-slate-100 rounded-xl mb-6"><button id="login-mode-btn" onclick="setAuthMode('login')" class="flex-1 py-2.5 rounded-lg bg-white shadow text-sm font-bold">Login</button><button id="signup-mode-btn" onclick="setAuthMode('signup')" class="flex-1 py-2.5 rounded-lg text-sm font-bold text-slate-500">Create shop</button></div>
+          <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+            <div id="signup-fields" class="hidden space-y-3">
+              <div class="grid sm:grid-cols-2 gap-3"><div><label class="field-label">Shop name *</label><input id="signup-shop" class="field" required placeholder="e.g. City Supermarket"></div><div><label class="field-label">Shop location *</label><input id="signup-location" class="field" required placeholder="Town, district, country"></div></div>
+              <div class="grid sm:grid-cols-2 gap-3"><div><label class="field-label">Business phone *</label><input id="signup-shop-phone" class="field" required placeholder="+256..."></div><div><label class="field-label">Shop email</label><input id="signup-email" type="email" class="field" placeholder="shop@example.com"></div></div>
+              <div class="border-t pt-3"><p class="text-sm font-bold text-slate-800 mb-2">Administrator details</p><div class="grid sm:grid-cols-2 gap-3"><div><label class="field-label">Full name *</label><input id="signup-name" class="field" required placeholder="Your full name"></div><div><label class="field-label">Admin phone / username *</label><input id="signup-admin-phone" class="field" required placeholder="Your phone number"></div><div class="sm:col-span-2"><label class="field-label">Create administrator password *</label><input id="signup-password" type="password" minlength="6" class="field" required placeholder="At least 6 characters"></div></div></div>
+              <button type="button" onclick="continueToPlans()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold py-3.5 rounded-xl shadow">Continue to subscription plans →</button>
+            </div>
+            <div id="plan-step" class="hidden space-y-4">
+              <div class="flex items-center justify-between gap-3">
+                <div><p class="text-xs uppercase tracking-widest font-bold text-amber-600">Step 2 of 3</p><h3 class="text-xl font-black text-slate-900">Choose your subscription</h3><p class="text-xs text-slate-500 mt-1">Compare the plans and select the one that fits your shop.</p></div>
+                <button type="button" onclick="backToSignupDetails()" class="shrink-0 text-xs font-bold text-slate-500">← Back</button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
+                <button type="button" onclick="choosePlan('aluminium')" class="plan-choice plan-card text-left">
+                  <span class="plan-name">ALUMINIUM</span><span class="plan-tier">Starter</span><span class="plan-price">$10 <small>/ month</small></span>
+                  <span class="plan-divider"></span>
+                  <span class="plan-feature">✓ 1 shop branch</span><span class="plan-feature">✓ 1 administrator + 1 cashier</span><span class="plan-feature">✓ Product & barcode management</span><span class="plan-feature">✓ POS and inventory</span><span class="plan-feature">✓ Basic reports and alerts</span><span class="plan-muted">× Supplier accounts</span><span class="plan-muted">× Staff chat and voice entry</span>
+                  <span class="plan-cta">Select Aluminium</span>
+                </button>
+                <button type="button" onclick="choosePlan('silver')" class="plan-choice plan-card plan-silver text-left">
+                  <span class="plan-name">SILVER</span><span class="plan-tier">Business</span><span class="plan-price">$15 <small>/ month</small></span>
+                  <span class="plan-divider"></span>
+                  <span class="plan-feature">✓ Up to 3 branches</span><span class="plan-feature">✓ Up to 10 staff accounts</span><span class="plan-feature">✓ Supplier accounts</span><span class="plan-feature">✓ Staff chat and notices</span><span class="plan-feature">✓ Voice-assisted product entry</span><span class="plan-feature">✓ Advanced reports</span>
+                  <span class="plan-cta">Select Silver</span>
+                </button>
+                <button type="button" onclick="choosePlan('golden')" class="plan-choice plan-card plan-golden text-left">
+                  <span class="plan-ribbon">BEST VALUE</span><span class="plan-name">GOLDEN</span><span class="plan-tier">Enterprise</span><span class="plan-price">$25 <small>/ month</small></span>
+                  <span class="plan-divider"></span>
+                  <span class="plan-feature">✓ Unlimited branches</span><span class="plan-feature">✓ Expanded / unlimited staff</span><span class="plan-feature">✓ Full supplier management</span><span class="plan-feature">✓ Complete staff communication</span><span class="plan-feature">✓ Voice-assisted registration</span><span class="plan-feature">✓ Advanced analytics and audit logs</span><span class="plan-feature">✓ Multi-branch stock transfers</span>
+                  <span class="plan-cta">Select Golden</span>
+                </button>
+              </div>
+              <p class="text-[11px] text-center text-slate-500">All plans are billed monthly. You can upgrade as your business grows.</p>
+            </div>
+            <div id="payment-step" class="hidden space-y-4">
+              <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-slate-900">
+                <p class="text-xs font-bold uppercase tracking-wider text-amber-700">Payment return</p>
+                <h3 class="text-xl font-black mt-1">Welcome back</h3>
+                <p class="text-sm text-slate-600 mt-2">If you have completed payment, continue below. Your payment must be verified by Juma's merchant callback before a real subscription can be activated.</p>
+              </div>
+              <button type="button" onclick="completeShopSignup()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold py-3.5 rounded-xl">Continue to my shop →</button>
+              <button type="button" onclick="backToPlans()" class="w-full border border-slate-200 text-slate-600 font-bold py-3 rounded-xl">Back to plans</button>
+            </div>
+            <div id="login-fields" class="space-y-3"><div><label class="field-label">Shop number *</label><input id="login-shop-number" class="field" placeholder="Your registered shop number"></div><div><label class="field-label">Login as</label><select id="login-role" class="field"><option value="admin">Administrator</option><option value="cashier">Cashier / Staff</option><option value="supplier">Supplier</option></select></div><div id="login-user-wrap"><label class="field-label">Your phone number / username *</label><input id="login-user" class="field" placeholder="Personal account phone"></div><div><label class="field-label">Password *</label><input id="login-password" type="password" class="field" placeholder="Enter password"></div></div>
+            <button id="auth-submit" type="submit" class="w-full bg-slate-950 hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl shadow-lg">Sign in securely →</button>
+          </form>
+          <p class="text-[11px] text-slate-400 mt-5 leading-relaxed">Demo notice: this single-file version stores data in this browser only. Real multi-device accounts, secure password storage and automatic payment verification require a connected backend and payment-provider integration.</p>
+        </div>
+      </div>
+    </div>
+    <style>
+      .plan-card{position:relative;display:flex;min-width:0;height:100%;flex-direction:column;align-items:stretch;gap:7px;padding:16px;background:#102747;border:1px solid #294566;border-radius:16px;color:#fff;transition:transform .18s,border-color .18s,box-shadow .18s}.plan-card:hover{transform:translateY(-3px);border-color:#e9a526;box-shadow:0 12px 28px #0f172a22}.plan-name{font-size:12px;font-weight:900;letter-spacing:.06em;color:#fff}.plan-tier{font-size:11px;color:#a9bdd5}.plan-price{font-size:29px;line-height:1.1;font-weight:900;color:#ffb52e;margin:5px 0}.plan-price small{font-size:11px;font-weight:500;color:#b7c8dc}.plan-divider{height:1px;background:#294566;margin:4px 0 7px}.plan-feature,.plan-muted{font-size:10px;line-height:1.45;text-align:left;color:#edf4ff}.plan-muted{color:#9eacc0}.plan-cta{display:block;text-align:center;background:#f5a623;color:#111827;font-size:11px;font-weight:900;padding:10px;border-radius:10px;margin-top:auto}.plan-silver{background:#142e50}.plan-golden{border:2px solid #f5a623;background:#142e50}.plan-ribbon{position:absolute;right:10px;top:10px;background:#f5a623;color:#172033;border-radius:999px;padding:4px 7px;font-size:8px;font-weight:900;letter-spacing:.04em}.plan-choice:focus-visible{outline:3px solid #f5a623;outline-offset:3px}
+      #auth-modal *{box-sizing:border-box}#auth-form{width:100%;min-width:0}#auth-form>div,#login-fields>div{min-width:0}.field-label{display:block;font-size:11px;font-weight:800;color:#475569;margin-bottom:5px}.field{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:11px 12px;font-size:13px;background:#fff;color:#0f172a;outline:none}.field:focus{border-color:#f59e0b;box-shadow:0 0 0 3px #f59e0b22}.plan-choice{display:flex;flex-direction:column;gap:4px;border:1px solid #cbd5e1;border-radius:12px;padding:10px;cursor:pointer}.plan-choice:has(input:checked){border:2px solid #f59e0b;background:#fffbeb}.plan-choice input{accent-color:#d97706}.plan-choice b{font-size:11px}.plan-choice strong{font-size:22px}.plan-choice small{font-size:10px;color:#64748b}
+    </style>
+
+    <!-- SHORTCUTS HELPER MODAL -->
+    <div id="shortcuts-modal" class="fixed inset-0 bg-slatebrand/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h3 class="font-extrabold text-slatebrand dark:text-white flex items-center space-x-2">
+                    <i data-lucide="command" class="w-5 h-5 text-amber-500"></i>
+                    <span>Keyboard Shortcuts</span>
+                </h3>
+                <button onclick="document.getElementById('shortcuts-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="space-y-2 text-xs">
+                <div class="flex justify-between p-2 bg-slate-50 dark:bg-slate-800/50 rounded-lg"><span>Focus Barcode Input (POS)</span><kbd class="px-2 py-0.5 bg-slate-200 dark:bg-slate-700 rounded font-mono">F1</kbd></div>
+                <div class="flex justify-between p-2 bg-slate-50 dark:bg-slate-800/50 rounded-lg"><span>Open Camera Scanner</span><kbd class="px-2 py-0.5 bg-slate-200 dark:bg-slate-700 rounded font-mono">F2</kbd></div>
+                <div class="flex justify-between p-2 bg-slate-50 dark:bg-slate-800/50 rounded-lg"><span>Complete Sale / Checkout</span><kbd class="px-2 py-0.5 bg-slate-200 dark:bg-slate-700 rounded font-mono">F4</kbd></div>
+                <div class="flex justify-between p-2 bg-slate-50 dark:bg-slate-800/50 rounded-lg"><span>Toggle Dark/Light Mode</span><kbd class="px-2 py-0.5 bg-slate-200 dark:bg-slate-700 rounded font-mono">Ctrl + D</kbd></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="bg-slatebrand text-white shadow-lg sticky top-0 z-40 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-br from-amber-400 to-amber-600 text-slatebrand font-black text-xl w-10 h-10 flex items-center justify-center rounded-xl shadow">
+                    SS
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <h1 class="text-lg font-extrabold tracking-tight">SmartStock <span class="text-amber-400">PRO</span></h1>
+                    </div>
+                    <p class="text-xs text-slate-400" id="header-shop-name">Your shop workspace</p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-3">
+                <!-- Currency Selector -->
+                <select id="currency-select" onchange="changeCurrency(this.value)" class="bg-slate-800 text-amber-400 text-xs font-bold px-2.5 py-1.5 rounded-xl border border-slate-700 outline-none cursor-pointer">
+                    <option value="UGX">UGX (Shillings)</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="KES">KES (KSh)</option>
+                </select>
+
+                <!-- Theme Toggle -->
+                <button onclick="toggleDarkMode()" class="p-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-amber-400 transition" title="Toggle Theme">
+                    <i data-lucide="sun-medium" id="theme-icon" class="w-5 h-5"></i>
+                </button>
+
+                <!-- Shortcuts Modal -->
+                <button onclick="document.getElementById('shortcuts-modal').classList.remove('hidden')" class="p-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-slate-300 transition hidden sm:block" title="Keyboard Shortcuts">
+                    <i data-lucide="command" class="w-5 h-5"></i>
+                </button>
+
+                <!-- LOW STOCK NOTIFICATION BELL -->
+                <div id="notification-wrapper" class="relative hidden">
+                    <button onclick="toggleNotificationDropdown()" class="relative p-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-slate-200 transition">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                        <span id="notif-badge" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center animate-pulse">0</span>
+                    </button>
+                    <!-- Notification Dropdown -->
+                    <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden z-50">
+                        <div class="bg-slate-50 dark:bg-slate-800 px-4 py-3 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slatebrand dark:text-white">Alerts & Expiries</span>
+                            <span id="notif-count-text" class="text-xs font-bold text-red-600">0 Alerts</span>
+                        </div>
+                        <div id="notif-list" class="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                            <p class="p-4 text-xs text-slate-400 text-center">No alerts right now.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="header-auth-btn" onclick="openAdminPortal()" class="bg-amber-500 hover:bg-amber-400 text-slatebrand font-bold text-xs px-4 py-2.5 rounded-xl shadow transition flex items-center space-x-1.5">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i><span>Admin Portal</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
+        
+        <!-- CLEAN TOP WORKSPACE NAVIGATION -->
+        <nav id="sidebar-nav" class="hidden col-span-1 md:col-span-12 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-2 flex flex-wrap gap-1.5 items-center">
+          <button onclick="showTab('dashboard')" id="nav-dashboard" class="workspace-link">Overview</button>
+          <button onclick="showTab('products')" id="nav-products" class="workspace-link">Add products</button>
+          <button onclick="showTab('inventory')" id="nav-inventory" class="workspace-link">Inventory <span id="sidebar-low-badge" class="hidden ml-1 bg-red-100 text-red-700 text-[10px] px-1.5 rounded-full">0</span></button>
+          <button onclick="showTab('finance')" id="nav-finance" class="workspace-link">Finance</button>
+          <button onclick="showTab('suppliers')" id="nav-suppliers" class="workspace-link">Suppliers</button>
+          <button onclick="showTab('customers')" id="nav-customers" class="workspace-link">Customers</button>
+          <button onclick="showTab('reports')" id="nav-reports" class="workspace-link">Reports</button>
+          <button onclick="showTab('pos')" id="nav-pos" class="workspace-link">Cashier POS</button>
+          <button onclick="showTab('staff')" id="nav-staff" class="workspace-link">Staff</button>
+          <button onclick="showTab('chat')" id="nav-chat" class="workspace-link">Team chat</button>
+          <button onclick="showTab('subscription')" id="nav-subscription" class="workspace-link">Subscription</button>
+          <button onclick="logoutAdmin()" class="workspace-link ml-auto text-red-600">Logout</button>
+        </nav>
+
+        <!-- CONTENT AREA -->
+        <main id="main-content-area" class="md:col-span-12 space-y-6 transition-all">
+
+            <!-- SUBSCRIPTION MANAGEMENT -->
+            <section id="tab-subscription" class="hidden space-y-5">
+              <div class="bg-gradient-to-r from-slatebrand to-slate-800 text-white rounded-2xl p-6">
+                <p class="text-xs uppercase tracking-widest font-bold text-amber-400">Plan management</p>
+                <h2 class="text-2xl font-black mt-2">Your SmartStock subscription</h2>
+                <p class="text-sm text-slate-300 mt-1">Review your current plan or choose an upgrade. Selecting a plan opens its Juma payment page.</p>
+                <p class="text-sm mt-4">Current plan: <strong id="current-plan-label" class="text-amber-300">Not selected</strong></p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3"><h3 class="font-black">ALUMINIUM</h3><p class="text-3xl font-black text-amber-500">$10 <small class="text-xs text-slate-500">/ month</small></p><p class="text-xs text-slate-500">1 branch · 1 cashier · Core POS and inventory</p><a href="https://pay.jjuma.com/pay/sub-sub-4ed2-31e16a" class="block text-center bg-amber-500 text-slate-950 font-bold rounded-xl py-3">Pay Aluminium</a></div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3"><h3 class="font-black">SILVER</h3><p class="text-3xl font-black text-amber-500">$15 <small class="text-xs text-slate-500">/ month</small></p><p class="text-xs text-slate-500">Up to 3 branches · Up to 10 staff · Suppliers and chat</p><a href="https://pay.jjuma.com/pay/sub-sub-471a-b576b2" class="block text-center bg-amber-500 text-slate-950 font-bold rounded-xl py-3">Pay Silver</a></div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-amber-400 p-5 space-y-3"><div class="flex justify-between items-center"><h3 class="font-black">GOLDEN</h3><span class="text-[10px] font-black bg-amber-100 text-amber-800 px-2 py-1 rounded-full">BEST VALUE</span></div><p class="text-3xl font-black text-amber-500">$25 <small class="text-xs text-slate-500">/ month</small></p><p class="text-xs text-slate-500">Unlimited branches and staff · Full feature access</p><a href="https://pay.jjuma.com/pay/sub-sub-05f1-bcc357" class="block text-center bg-amber-500 text-slate-950 font-bold rounded-xl py-3">Pay Golden</a></div>
+              </div>
+              <p class="text-xs text-slate-500">Payment links open Juma checkout. This standalone HTML app cannot verify successful payments by itself; production activation requires a secure merchant callback to a backend.</p>
+            </section>
+
+            <!-- 1. DASHBOARD & TARGETS -->
+            <section id="tab-dashboard" class="hidden space-y-6">
+                <!-- Sales Target Progress -->
+                <div class="bg-gradient-to-r from-slatebrand to-slate-800 text-white p-6 rounded-2xl shadow-md space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs uppercase font-extrabold tracking-wider text-amber-400">Monthly Revenue Goal Tracker</span>
+                        <span id="target-percentage" class="text-xs font-bold bg-amber-500/20 text-amber-300 px-3 py-1 rounded-full border border-amber-500/30">0% Achieved</span>
+                    </div>
+                    <div class="flex justify-between items-end">
+                        <div>
+                            <h3 class="text-2xl font-extrabold" id="dashboard-current-rev">UGX 0</h3>
+                            <p class="text-xs text-slate-300 mt-0.5">Target: <span id="dashboard-target-val">UGX 15,000,000</span></p>
+                        </div>
+                        <button onclick="updateSalesTargetPrompt()" class="bg-amber-500 hover:bg-amber-400 text-slatebrand text-xs font-bold px-3.5 py-2 rounded-xl transition">Set Goal</button>
+                    </div>
+                    <div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden border border-slate-700">
+                        <div id="target-progress-bar" class="bg-gradient-to-r from-amber-500 to-amber-300 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Top KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Gross Revenue</p>
+                        <h3 class="text-2xl font-extrabold text-slatebrand dark:text-white mt-1" id="stat-revenue">0</h3>
+                        <p class="text-xs text-emerald-600 mt-2 font-semibold flex items-center"><i data-lucide="trending-up" class="w-3.5 h-3.5 mr-1"></i> POS Collected</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Gross Profit</p>
+                        <h3 class="text-2xl font-extrabold text-emerald-600 mt-1" id="stat-gross-profit">0</h3>
+                        <p class="text-xs text-slate-500 mt-2">Sales minus Cost Price</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Expenses</p>
+                        <h3 class="text-2xl font-extrabold text-amber-600 mt-1" id="stat-expenditure">0</h3>
+                        <p class="text-xs text-slate-500 mt-2">Bills & Withdrawals</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Net Profit / Loss</p>
+                        <h3 class="text-2xl font-extrabold text-emerald-600 mt-1" id="stat-net-profit">0</h3>
+                        <p class="text-xs text-emerald-600 mt-2 font-semibold" id="net-status-subtext">Profitable</p>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
+                        <h3 class="text-base font-bold text-slatebrand dark:text-white mb-4">Sales & Profit Overview</h3>
+                        <canvas id="salesChart" height="140"></canvas>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
+                        <h3 class="text-base font-bold text-slatebrand dark:text-white mb-4">Top Demand Products</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 text-xs uppercase">
+                                    <tr>
+                                        <th class="p-2.5">Product</th>
+                                        <th class="p-2.5 text-center">Sold</th>
+                                        <th class="p-2.5 text-right">Profit</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dashboard-demand-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. REGISTER / BARCODE GENERATOR -->
+            <section id="tab-products" class="hidden bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 space-y-6">
+                <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slatebrand dark:text-white">Register Product & Generate Barcodes</h3>
+                        <p class="text-xs text-slate-500">Scan barcodes, input cost/selling price, and print custom barcode stickers</p>
+                    </div>
+                    <div class="flex gap-2"><button onclick="generateRandomBarcode()" class="bg-slatebrand text-white text-xs font-bold px-4 py-2.5 rounded-xl">Auto SKU</button><button onclick="manageBarcodeAliases()" class="bg-amber-500 text-slate-950 text-xs font-bold px-4 py-2.5 rounded-xl">Link barcodes</button></div>
+                </div>
+
+                <div class="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl text-center space-y-3">
+                    <div id="admin-reader" class="max-w-md mx-auto rounded-xl overflow-hidden"></div>
+                    <button type="button" onclick="startAdminScanner()" class="bg-slatebrand text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow inline-flex items-center space-x-2">
+                        <i data-lucide="camera" class="w-4 h-4 text-amber-400"></i>
+                        <span>Scan Barcode Camera</span>
+                    </button>
+                </div>
+
+                <form id="product-form" onsubmit="saveRegisteredProduct(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Barcode / SKU *</label>
+                        <input type="text" id="reg-barcode" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-transparent rounded-xl text-sm font-mono font-bold outline-none" placeholder="Primary barcode..."><p class="text-[10px] text-slate-500 mt-1">Use the multi-barcode manager after saving to link other package / unit barcodes.</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Product Name *</label>
+                        <input type="text" id="reg-name" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-transparent rounded-xl text-sm outline-none" placeholder="e.g., Mukwano Cooking Oil 1L"><button type="button" onclick="startVoiceProductName()" class="mt-2 text-xs bg-slate-100 dark:bg-slate-800 px-3 py-2 rounded-lg font-bold">🎙 Speak product name</button>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Category</label>
+                        <select id="reg-category" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-transparent rounded-xl text-sm outline-none">
+                            <option value="Groceries">Groceries</option>
+                            <option value="Beverages">Beverages</option>
+                            <option value="Bakery & Dairy">Bakery & Dairy</option>
+                            <option value="Household">Household & Cleaning</option>
+                            <option value="Personal Care">Personal Care</option>
+                            <option value="Electronics">Electronics</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Cost Price *</label>
+                        <input type="number" id="reg-cost" required min="0" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-transparent rounded-xl text-sm outline-none" placeholder="4500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Selling Price *</label>
+                        <input type="number" id="reg-selling" required min="0" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-transparent rounded-xl text-sm outline-none" placeholder="5500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Stock Quantity *</label>
+                        <input type="number" id="reg-qty" required min="1" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-transparent rounded-xl text-sm outline-none" placeholder="50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Expiry Date (Optional)</label>
+                        <input type="date" id="reg-expiry" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-transparent rounded-xl text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Low Stock Threshold</label>
+                        <input type="number" id="reg-min" value="5" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-transparent rounded-xl text-sm outline-none">
+                    </div>
+                    <div class="sm:col-span-2 lg:col-span-1 flex items-end">
+                        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slatebrand font-extrabold py-2.5 rounded-xl shadow transition">Save Product</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- 3. INVENTORY & PHYSICAL STOCK AUDIT -->
+            <section id="tab-inventory" class="hidden bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slatebrand dark:text-white">Inventory, Expiry & Stock Audit</h3>
+                        <p class="text-xs text-slate-500">Manage stock levels, expiry dates, and execute physical stock takes</p>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="openStockAuditModal()" class="bg-slatebrand text-white text-xs font-bold px-4 py-2.5 rounded-xl">Stock Take Audit</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 text-xs uppercase">
+                            <tr>
+                                <th class="p-3">Product Name</th>
+                                <th class="p-3">Barcode</th>
+                                <th class="p-3">Price</th>
+                                <th class="p-3">Stock</th>
+                                <th class="p-3">Expiry Date</th>
+                                <th class="p-3">Status</th>
+                                <th class="p-3 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 4. EXPENSES & SHIFT FLOAT -->
+            <section id="tab-finance" class="hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 h-fit space-y-4">
+                        <h3 class="text-base font-extrabold text-slatebrand dark:text-white">Shift Float & Expenses</h3>
+                        <div class="p-4 bg-slate-50 dark:bg-slate-800 rounded-xl space-y-2">
+                            <p class="text-xs font-bold text-slate-500">Opening Cash Float</p>
+                            <h4 class="text-xl font-extrabold text-amber-500" id="shift-float-display">UGX 100,000</h4>
+                            <button onclick="setShiftFloat()" class="text-xs bg-slatebrand text-white font-bold px-3 py-1.5 rounded-lg">Update Float</button>
+                        </div>
+                        <form onsubmit="recordWithdrawal(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Category</label>
+                                <select id="exp-category" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-transparent rounded-xl text-sm">
+                                    <option value="Electrical Bills">Electrical Bills (UMEME)</option>
+                                    <option value="Shop Rent">Shop Rent</option>
+                                    <option value="Staff Salaries">Staff Salaries</option>
+                                    <option value="Supplier Restock">Supplier Restock</option>
+                                    <option value="Other">Other Operational</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Amount</label>
+                                <input type="number" id="exp-amount" required class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-transparent rounded-xl text-sm" placeholder="150000">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Reason</label>
+                                <textarea id="exp-reason" required rows="2" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-transparent rounded-xl text-sm" placeholder="Description..."></textarea>
+                            </div>
+                            <button type="submit" class="w-full bg-slatebrand text-white font-bold py-2.5 rounded-xl text-xs">Record Expense</button>
+                        </form>
+                    </div>
+                    <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+                        <h3 class="text-base font-extrabold text-slatebrand dark:text-white">Expense & Withdrawal Ledger</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 text-xs uppercase">
+                                    <tr>
+                                        <th class="p-3">Date</th>
+                                        <th class="p-3">Category</th>
+                                        <th class="p-3">Reason</th>
+                                        <th class="p-3 text-right">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="expenses-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. SUPPLIERS & POs -->
+            <section id="tab-suppliers" class="hidden bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <h3 class="text-lg font-extrabold text-slatebrand dark:text-white">Supplier Directory & Purchase Orders</h3>
+                    <button onclick="openSupplierModal()" class="bg-amber-500 text-slatebrand text-xs font-bold px-4 py-2.5 rounded-xl">+ Add Supplier</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="suppliers-grid"></div>
+            </section>
+
+            <!-- 6. CUSTOMER LOYALTY & CREDIT LEDGER -->
+            <section id="tab-customers" class="hidden bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <h3 class="text-lg font-extrabold text-slatebrand dark:text-white">Customer Loyalty Points & Credit Debt Balances</h3>
+                    <button onclick="openCustomerModal()" class="bg-slatebrand text-white text-xs font-bold px-4 py-2.5 rounded-xl">+ Register Customer</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 text-xs uppercase">
+                            <tr>
+                                <th class="p-3">Customer Name</th>
+                                <th class="p-3">Phone</th>
+                                <th class="p-3">Loyalty Points</th>
+                                <th class="p-3">Credit Debt Balance</th>
+                                <th class="p-3 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customers-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 7. REPORTS & INVENTORY VALUATION -->
+            <section id="tab-reports" class="hidden bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 space-y-6">
+                <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <h3 class="text-lg font-extrabold text-slatebrand dark:text-white">Inventory Valuation & CSV Export</h3>
+                    <div class="space-x-2">
+                        <button onclick="exportCSVData()" class="bg-emerald-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Export CSV Report</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div class="p-5 bg-slate-50 dark:bg-slate-800 rounded-2xl space-y-2">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Total Inventory Value (Cost Price)</p>
+                        <h4 class="text-2xl font-extrabold text-slatebrand dark:text-white" id="val-cost">UGX 0</h4>
+                    </div>
+                    <div class="p-5 bg-slate-50 dark:bg-slate-800 rounded-2xl space-y-2">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Total Inventory Potential (Selling Price)</p>
+                        <h4 class="text-2xl font-extrabold text-emerald-600" id="val-selling">UGX 0</h4>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8. CASHIER POS TERMINAL -->
+            <section id="tab-pos" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 space-y-4">
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex justify-between items-center">
+                        <div>
+                            <h3 class="font-extrabold text-slatebrand dark:text-white">POS Terminal</h3>
+                            <p class="text-xs text-slate-500">Scan barcode or tap items</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="openRefundModal()" class="text-xs bg-red-100 text-red-700 font-bold px-3 py-2 rounded-xl">Process Return / Refund</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex space-x-2">
+                        <div class="relative flex-1">
+                            <i data-lucide="scan-barcode" class="absolute left-3.5 top-3 w-5 h-5 text-slate-400"></i>
+                            <input type="text" id="pos-barcode-input" placeholder="Scan barcode (F1)..." class="w-full pl-11 pr-4 py-2.5 border border-slate-300 dark:border-slate-700 bg-transparent rounded-xl text-sm outline-none" oninput="filterPOSCatalog(this.value)" onkeydown="handlePOSScan(event)">
+                        </div>
+                        <button onclick="startPOSScanner()" class="bg-slatebrand text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center space-x-2">
+                            <i data-lucide="camera" class="w-4 h-4 text-amber-400"></i><span>Scan</span>
+                        </button>
+                    </div>
+                    <div id="pos-scanner-container" class="hidden p-4 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 max-w-md mx-auto"></div>
+
+                    <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
+                        <h4 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-3">Product Catalog</h4>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" id="pos-catalog-grid"></div>
+                    </div>
+                </div>
+
+                <!-- Cart Checkout Panel -->
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col justify-between h-[580px] sticky top-20">
+                    <div>
+                        <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3 mb-3">
+                            <h3 class="font-extrabold text-slatebrand dark:text-white">Cart</h3>
+                            <span class="text-xs bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full font-bold" id="cart-item-count">0 items</span>
+                        </div>
+                        <div class="overflow-y-auto max-h-[250px] space-y-2 pr-1" id="cart-items-container">
+                            <p class="text-sm text-slate-400 text-center py-12">Cart is empty</p>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-3">
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-slate-500">VAT (18% URA):</span>
+                            <span class="font-bold" id="cart-vat-amount">UGX 0</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm font-semibold text-slate-500">Total Payable:</span>
+                            <span class="text-xl font-extrabold text-slatebrand dark:text-white" id="cart-total-amount">UGX 0</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="payment-method" class="p-2 border border-slate-300 dark:border-slate-700 bg-transparent rounded-xl text-xs">
+                                <option value="Cash">Cash</option>
+                                <option value="Mobile Money">Mobile Money</option>
+                                <option value="Credit / Debt">Customer Credit</option>
+                            </select>
+                            <button onclick="applyCartDiscount()" class="bg-slate-100 dark:bg-slate-800 text-xs font-bold rounded-xl py-2">Discount %</button>
+                        </div>
+                        <button onclick="completeSale()" class="w-full bg-amber-500 hover:bg-amber-400 text-slatebrand font-extrabold py-3 rounded-xl shadow-md transition">
+                            Complete Sale (F4)
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STAFF MANAGEMENT -->
+            <section id="tab-staff" class="hidden bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+              <div class="flex justify-between items-center"><div><h3 class="text-lg font-extrabold">Staff accounts & permissions</h3><p class="text-xs text-slate-500">Create cashier and supplier logins for this shop.</p></div><button onclick="createStaffAccount()" class="bg-amber-500 text-slate-950 px-4 py-2 rounded-xl text-xs font-bold">+ Create account</button></div>
+              <div id="staff-list" class="space-y-2"></div>
+            </section>
+
+            <!-- 9. STAFF CHAT -->
+            <section id="tab-chat" class="hidden bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+                <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+                    <h3 class="text-base font-extrabold text-slatebrand dark:text-white">Staff Noticeboard & Chat</h3>
+                </div>
+                <div id="chat-messages" class="h-80 overflow-y-auto bg-slate-50 dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3"></div>
+                <div class="flex space-x-2">
+                    <input type="text" id="chat-input" placeholder="Write message..." class="flex-1 p-3 border border-slate-300 dark:border-slate-700 bg-transparent rounded-xl text-sm outline-none" onkeydown="if(event.key==='Enter')sendChatMessage()">
+                    <button onclick="sendChatMessage()" class="bg-slatebrand text-white px-6 py-3 rounded-xl text-sm font-bold">Send</button>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODALS FOR SUPPLIERS, CUSTOMERS, AUDIT -->
+    <div id="supplier-modal" class="fixed inset-0 bg-slatebrand/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 space-y-4">
+            <h3 class="font-bold text-lg text-slatebrand dark:text-white">Add Supplier</h3>
+            <form onsubmit="saveSupplier(event)" class="space-y-3">
+                <input type="text" id="sup-name" required placeholder="Supplier Name" class="w-full p-2.5 border rounded-xl text-sm bg-transparent dark:border-slate-700">
+                <input type="text" id="sup-contact" required placeholder="Phone / Email" class="w-full p-2.5 border rounded-xl text-sm bg-transparent dark:border-slate-700">
+                <input type="text" id="sup-item" required placeholder="Supplied Products" class="w-full p-2.5 border rounded-xl text-sm bg-transparent dark:border-slate-700">
+                <button type="submit" class="w-full bg-amber-500 text-slatebrand font-bold py-2.5 rounded-xl">Save Supplier</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="customer-modal" class="fixed inset-0 bg-slatebrand/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 space-y-4">
+            <h3 class="font-bold text-lg text-slatebrand dark:text-white">Register Customer</h3>
+            <form onsubmit="saveCustomer(event)" class="space-y-3">
+                <input type="text" id="cust-name" required placeholder="Customer Name" class="w-full p-2.5 border rounded-xl text-sm bg-transparent dark:border-slate-700">
+                <input type="text" id="cust-phone" required placeholder="Phone Number" class="w-full p-2.5 border rounded-xl text-sm bg-transparent dark:border-slate-700">
+                <button type="submit" class="w-full bg-slatebrand text-white font-bold py-2.5 rounded-xl">Save Customer</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- RECEIPT MODAL -->
+    <div id="receipt-modal" class="fixed inset-0 bg-slatebrand/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center font-mono text-slate-800">
+            <div>
+                <h2 class="text-lg font-extrabold">KAMPALA SUPERMARKET LTD</h2>
+                <p class="text-xs text-slate-500">Plot 12, Kampala Road • TIN: 100029384</p>
+            </div>
+            <div class="border-t border-b border-dashed border-slate-300 py-3 text-left text-xs space-y-1" id="receipt-details"></div>
+            <button onclick="closeReceiptModal()" class="w-full bg-slatebrand text-white py-2.5 rounded-xl text-sm font-sans font-bold">Done</button>
+        </div>
+    </div>
+
+    <script src="/api-client.js"></script>
+    <script>
+        // --- APPLICATION STATE & LOCAL DEMO DATA ---
+        let adminUser = JSON.parse(localStorage.getItem('ss_admin')) || null;
+        let isAdminLoggedIn = false;
+        let currentCurrency = localStorage.getItem('ss_currency') || 'UGX';
+        let exchangeRates = { UGX: 1, USD: 0.00027, KES: 0.036 };
+        let salesTarget = parseInt(localStorage.getItem('ss_target')) || 15000000;
+        let shiftFloat = parseInt(localStorage.getItem('ss_float')) || 100000;
+
+        let products = JSON.parse(localStorage.getItem('ss_products')) || [
+            { id: '1', name: 'Sugar 1kg (Kakira)', barcode: '61811001001', category: 'Groceries', costPrice: 4200, sellingPrice: 5200, stock: 42, minStock: 10, expiry: '2027-12-31', soldCount: 28 },
+            { id: '2', name: 'Blue Band 500g', barcode: '61811002002', category: 'Bakery & Dairy', costPrice: 7800, sellingPrice: 9500, stock: 3, minStock: 5, expiry: '2026-05-10', soldCount: 34 }
+        ];
+
+        let transactions = JSON.parse(localStorage.getItem('ss_transactions')) || [];
+        let expenditures = JSON.parse(localStorage.getItem('ss_expenditures')) || [];
+        let suppliers = JSON.parse(localStorage.getItem('ss_suppliers')) || [{ name: 'Kakira Sugar Ltd', contact: '+256 414 111111', item: 'Sugar & Sweets' }];
+        let customers = JSON.parse(localStorage.getItem('ss_customers')) || [{ name: 'Amina Nakato', phone: '+256 772 000000', points: 120, creditDebt: 0 }];
+        let messages = JSON.parse(localStorage.getItem('ss_messages')) || [{ sender: 'Cashier', text: 'Shift started successfully.' }];
+
+        let cart = [];
+        let adminScanner = null;
+        let posScanner = null;
+        let salesChartInstance = null;
+        const scannerConfig = { fps: 20, qrbox: { width: 250, height: 250 }, videoConstraints: { facingMode: "environment" } };
+
+        function saveData() {
+            localStorage.setItem('ss_admin', JSON.stringify(adminUser));
+            localStorage.setItem('ss_products', JSON.stringify(products));
+            localStorage.setItem('ss_transactions', JSON.stringify(transactions));
+            localStorage.setItem('ss_expenditures', JSON.stringify(expenditures));
+            localStorage.setItem('ss_suppliers', JSON.stringify(suppliers));
+            localStorage.setItem('ss_customers', JSON.stringify(customers));
+            localStorage.setItem('ss_messages', JSON.stringify(messages));
+            localStorage.setItem('ss_currency', currentCurrency);
+            localStorage.setItem('ss_target', salesTarget);
+            localStorage.setItem('ss_float', shiftFloat);
+            updateNotifications();
+        }
+
+        function compactNumber(value) {
+            const n = Number(value) || 0;
+            const abs = Math.abs(n);
+            const units = [{v:1e12,s:'T'},{v:1e9,s:'B'},{v:1e6,s:'M'},{v:1e3,s:'K'}];
+            for (const u of units) if (abs >= u.v) return (n < 0 ? '-' : '') + (abs/u.v).toFixed(abs/u.v >= 100 ? 0 : abs/u.v >= 10 ? 1 : 2).replace(/\.?0+$/,'') + u.s;
+            return Math.round(n).toLocaleString();
+        }
+        function formatMoney(amount) {
+            const rate = exchangeRates[currentCurrency] || 1;
+            const converted = (Number(amount) || 0) * rate;
+            if (currentCurrency === 'USD') return (converted < 0 ? '-$' : '$') + compactNumber(Math.abs(converted));
+            if (currentCurrency === 'KES') return (converted < 0 ? '-KSh ' : 'KSh ') + compactNumber(Math.abs(converted));
+            return (converted < 0 ? '-UGX ' : 'UGX ') + compactNumber(Math.abs(converted));
+        }
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            html.classList.toggle('dark');
+            const isDark = html.classList.contains('dark');
+            document.getElementById('theme-icon').setAttribute('data-lucide', isDark ? 'moon' : 'sun-medium');
+            lucide.createIcons();
+        }
+
+        function changeCurrency(curr) {
+            currentCurrency = curr;
+            saveData();
+            renderDashboard();
+            renderInventory();
+            renderPOSCatalog();
+        }
+
+        // --- AUTHENTICATION, PLANS & ROLE ACCESS ---
+        let isSignupMode = false, currentUser = null, signupSelectedPlan = null;
+        const PLAN_URLS = { aluminium:'https://pay.jjuma.com/pay/sub-sub-4ed2-31e16a', silver:'https://pay.jjuma.com/pay/sub-sub-471a-b576b2', golden:'https://pay.jjuma.com/pay/sub-sub-05f1-bcc357' };
+        const PLAN_RULES = { aluminium:{branches:1,staff:1,suppliers:false,chat:false,voice:false}, silver:{branches:3,staff:10,suppliers:true,chat:true,voice:true}, golden:{branches:Infinity,staff:Infinity,suppliers:true,chat:true,voice:true} };
+        let shops = JSON.parse(localStorage.getItem('ss_shops') || '[]');
+        let staffAccounts = JSON.parse(localStorage.getItem('ss_staff') || '[]');
+        let activeShop = null;
+        function persistAccounts(){localStorage.setItem('ss_shops',JSON.stringify(shops));localStorage.setItem('ss_staff',JSON.stringify(staffAccounts));}
+        function setAuthMode(mode){
+          isSignupMode=mode==='signup'; signupSelectedPlan=null;
+          document.getElementById('signup-fields').classList.toggle('hidden',!isSignupMode);
+          document.getElementById('login-fields').classList.toggle('hidden',isSignupMode);
+          document.getElementById('plan-step').classList.add('hidden'); document.getElementById('payment-step').classList.add('hidden');
+          document.getElementById('auth-submit').classList.toggle('hidden',isSignupMode);
+          document.querySelectorAll('#signup-fields input, #signup-fields select').forEach(el=>el.disabled=!isSignupMode);
+          document.querySelectorAll('#login-fields input, #login-fields select').forEach(el=>el.disabled=isSignupMode);
+          document.getElementById('auth-title').innerText=isSignupMode?'Create your shop account':'Sign in to your shop';
+          document.getElementById('auth-subtitle').innerText=isSignupMode?'Enter your shop and administrator details to get started.':'Use your shop number and personal login details.';
+          document.getElementById('login-mode-btn').className=mode==='login'?'flex-1 py-2.5 rounded-lg bg-white shadow text-sm font-bold':'flex-1 py-2.5 rounded-lg text-sm font-bold text-slate-500';
+          document.getElementById('signup-mode-btn').className=mode==='signup'?'flex-1 py-2.5 rounded-lg bg-white shadow text-sm font-bold':'flex-1 py-2.5 rounded-lg text-sm font-bold text-slate-500';
+        }
+        function continueToPlans(){
+          const fields=['signup-shop','signup-location','signup-shop-phone','signup-name','signup-admin-phone','signup-password'];
+          for(const id of fields){const el=document.getElementById(id);if(!el.value.trim()){el.focus();return alert('Please complete all required shop and administrator details first.');}}
+          if(document.getElementById('signup-password').value.length<6)return alert('Password must contain at least 6 characters.');
+          document.getElementById('signup-fields').classList.add('hidden');document.getElementById('plan-step').classList.remove('hidden');
+          document.getElementById('auth-title').innerText='Choose your subscription';document.getElementById('auth-subtitle').innerText='Compare the plans and select one to continue to payment.';
+        }
+        function backToSignupDetails(){document.getElementById('plan-step').classList.add('hidden');document.getElementById('signup-fields').classList.remove('hidden');document.getElementById('auth-title').innerText='Create your shop account';}
+        function choosePlan(plan){
+          if(!PLAN_URLS[plan])return alert('That subscription payment page is not configured.');
+          signupSelectedPlan=plan;
+          const draft={plan,shop:document.getElementById('signup-shop').value.trim(),location:document.getElementById('signup-location').value.trim(),shopPhone:document.getElementById('signup-shop-phone').value.trim(),email:document.getElementById('signup-email').value.trim(),adminName:document.getElementById('signup-name').value.trim(),adminPhone:document.getElementById('signup-admin-phone').value.trim(),password:document.getElementById('signup-password').value};
+          sessionStorage.setItem('ss_pending_signup',JSON.stringify(draft));
+          sessionStorage.setItem('ss_payment_return_pending','1');
+          // Navigate directly to the selected Juma checkout page; no manual reference field.
+          window.location.href=PLAN_URLS[plan];
+        }
+        function backToPlans(){document.getElementById('payment-step').classList.add('hidden');document.getElementById('plan-step').classList.remove('hidden');document.getElementById('auth-title').innerText='Choose your subscription';}
+        function selectedPlan(){return signupSelectedPlan||'aluminium';}
+        function openSelectedPlanPayment(){if(!signupSelectedPlan)return alert('Please select a subscription plan first.');window.open(PLAN_URLS[signupSelectedPlan], '_blank','noopener');}
+        function openAdminPortal(){document.getElementById('auth-modal').classList.remove('hidden');setAuthMode('login');document.getElementById('login-role').value='admin';}
+        function closeAuthModal(){document.getElementById('auth-modal').classList.add('hidden');}
+        function completeShopSignup(){
+          const draft=JSON.parse(sessionStorage.getItem('ss_pending_signup')||'null');const plan=(draft&&draft.plan)||selectedPlan(),shopName=(draft&&draft.shop)||document.getElementById('signup-shop').value.trim(),adminPhone=(draft&&draft.adminPhone)||document.getElementById('signup-admin-phone').value.trim(),pass=(draft&&draft.password)||document.getElementById('signup-password').value;
+          if(!plan)return alert('Please choose a subscription plan.');if(!sessionStorage.getItem('ss_payment_return_pending'))return alert('Please choose a plan and complete the payment step first.');
+          if(shops.some(x=>x.adminPhone===adminPhone))return alert('An account already uses that administrator phone number.');
+          const shopNo='SS'+Math.floor(100000+Math.random()*900000);
+          const shop={shopNo,name:shopName,location:(draft&&draft.location)||document.getElementById('signup-location').value.trim(),phone:(draft&&draft.shopPhone)||document.getElementById('signup-shop-phone').value.trim(),email:(draft&&draft.email)||document.getElementById('signup-email').value.trim(),adminName:(draft&&draft.adminName)||document.getElementById('signup-name').value.trim(),adminPhone,password:pass,plan,paymentStatus:'awaiting_server_verification',subscriptionStatus:'demo_access_only',demoAccessGranted:true,createdAt:new Date().toISOString(),branches:[{id:'BR1',name:'Main Branch'}]};
+          shops.push(shop);persistAccounts();sessionStorage.removeItem('ss_pending_signup');sessionStorage.removeItem('ss_payment_return_pending');activeShop=shop;currentUser={role:'admin',name:shop.adminName,phone:adminPhone};adminUser={name:shop.adminName,phone:adminPhone};
+          alert('Your FREE GOLDEN demo workspace is ready! Shop number: '+shopNo+'. Save this shop number. This is temporary demo access only; it is not a paid or activated subscription.');
+          closeAuthModal();unlockAdminDashboard();
+        }
+        function handleAuthSubmit(e){e.preventDefault();if(isSignupMode)return;
+          const shopNo=document.getElementById('login-shop-number').value.trim(),role=document.getElementById('login-role').value,user=document.getElementById('login-user').value.trim(),pass=document.getElementById('login-password').value;
+          const shop=shops.find(x=>x.shopNo===shopNo) || (adminUser && adminUser.phone===user?{shopNo:'DEMO',name:'Demo Shop',plan:'golden',paymentStatus:'verified',subscriptionStatus:'active',adminPhone:user,password:pass,branches:[{id:'BR1',name:'Main Branch'}]}:null);
+          if(!shop)return alert('Shop number not found. Create a shop account first.');
+          if(shop.paymentStatus!=='verified' && !shop.demoAccessGranted && shop.shopNo!=='DEMO')return alert('Subscription payment has not been verified yet. Please contact support.');
+          let account;if(role==='admin'){if(shop.adminPhone!==user||shop.password!==pass)return alert('Administrator credentials are incorrect.');account={role:'admin',name:shop.adminName||'Administrator',phone:user};}
+          else {account=staffAccounts.find(a=>a.shopNo===shopNo&&a.role===role&&a.phone===user&&a.password===pass);if(!account)return alert('Staff/supplier login details are incorrect.');}
+          activeShop=shop;currentUser=account;adminUser={name:account.name,phone:account.phone};closeAuthModal();if(role==='admin')unlockAdminDashboard();else if(role==='cashier')unlockCashierDashboard();else unlockSupplierDashboard();
+        }
+        function planAllows(feature){const p=PLAN_RULES[activeShop?.plan||'golden'];return !!p?.[feature];}
+        function unlockAdminDashboard(){isAdminLoggedIn=true;document.getElementById('sidebar-nav').classList.remove('hidden');document.getElementById('notification-wrapper').classList.remove('hidden');document.getElementById('main-content-area').className='md:col-span-12 space-y-6 transition-all';document.getElementById('header-auth-btn').innerHTML='<i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Admin Dashboard</span>';document.querySelector('header p.text-xs').innerText=activeShop?.name||'Demo Shop';showTab('dashboard');lucide.createIcons();}
+        function unlockCashierDashboard(){isAdminLoggedIn=false;document.getElementById('sidebar-nav').classList.add('hidden');document.getElementById('notification-wrapper').classList.add('hidden');document.getElementById('main-content-area').className='md:col-span-12 space-y-6';document.getElementById('header-auth-btn').innerHTML='<span>Cashier: '+(currentUser.name||'Staff')+'</span>';showTab('pos');}
+        function unlockSupplierDashboard(){document.getElementById('sidebar-nav').classList.add('hidden');document.getElementById('notification-wrapper').classList.remove('hidden');document.getElementById('main-content-area').className='md:col-span-12 space-y-6';document.getElementById('header-auth-btn').innerText='Supplier: '+currentUser.name;showTab('inventory');alert('Supplier view: check low-stock inventory and coordinate deliveries with the shop administrator.');}
+        function logoutAdmin(){isAdminLoggedIn=false;currentUser=null;activeShop=null;document.getElementById('sidebar-nav').classList.add('hidden');document.getElementById('notification-wrapper').classList.add('hidden');document.getElementById('main-content-area').className='md:col-span-12 space-y-6';document.getElementById('header-auth-btn').innerHTML='<i data-lucide="shield-check" class="w-4 h-4"></i><span>Login</span>';document.getElementById('auth-modal').classList.remove('hidden');setAuthMode('login');}
+        function createStaffAccount(){if(!activeShop)return alert('Sign in as administrator first.');if(!planAllows('staff') && staffAccounts.filter(a=>a.shopNo===activeShop.shopNo).length>=1)return alert('Aluminium plan includes only one cashier account. Upgrade to add more staff.');const name=prompt('Worker full name:');if(!name)return;const phone=prompt('Worker phone / username:');if(!phone)return;const role=prompt('Enter role: cashier or supplier','cashier');if(!['cashier','supplier'].includes(role))return alert('Role must be cashier or supplier.');if(role==='supplier'&&!planAllows('suppliers'))return alert('Supplier accounts are available on Silver and Golden plans.');const password=prompt('Temporary password (minimum 6 characters):');if(!password||password.length<6)return alert('Password must be at least 6 characters.');staffAccounts.push({shopNo:activeShop.shopNo,name,phone,password,role,createdAt:new Date().toISOString()});persistAccounts();renderStaff();alert('Account created. Give the worker the shop number, username and temporary password securely.');}
+        function renderStaff(){const el=document.getElementById('staff-list');if(!el)return;const list=staffAccounts.filter(a=>a.shopNo===activeShop?.shopNo);el.innerHTML=list.length?list.map(a=>`<div class="flex justify-between items-center border rounded-xl p-3"><div><b class="text-sm">${a.name}</b><p class="text-xs text-slate-500">${a.phone} · ${a.role}</p></div><span class="text-xs bg-slate-100 px-2 py-1 rounded-lg">Active account</span></div>`).join(''):'<p class="text-sm text-slate-400">No staff accounts yet.</p>';}
+        function manageBarcodeAliases(){const code=document.getElementById('reg-barcode').value.trim();if(!code)return alert('Enter or scan the main barcode first.');const p=products.find(x=>x.barcode===code||x.aliases?.includes(code));if(!p)return alert('Save the product first, then link additional barcodes from its inventory record.');const raw=prompt('Enter additional barcodes separated by commas. All will point to '+p.name+':');if(!raw)return;p.aliases=p.aliases||[];raw.split(',').map(x=>x.trim()).filter(Boolean).forEach(x=>{if(x!==p.barcode&&!products.some(q=>q.barcode===x||q.aliases?.includes(x))&&!p.aliases.includes(x))p.aliases.push(x)});saveData();alert('Linked '+p.aliases.length+' barcode alias(es) to '+p.name+'.');}
+
+        // --- NOTIFICATIONS & EXPIRY ---
+        function updateNotifications() {
+            const lowItems = products.filter(p => p.stock <= p.minStock);
+            const badge = document.getElementById('notif-badge');
+            const sidebarBadge = document.getElementById('sidebar-low-badge');
+            const list = document.getElementById('notif-list');
+            let count = lowItems.length;
+
+            if (count > 0) {
+                badge.innerText = count;
+                badge.classList.remove('hidden');
+                sidebarBadge.innerText = count;
+                sidebarBadge.classList.remove('hidden');
+                document.getElementById('notif-count-text').innerText = `${count} Alerts`;
+                list.innerHTML = lowItems.map(item => `
+                    <div class="p-3 hover:bg-red-50 cursor-pointer flex justify-between items-center">
+                        <div><p class="text-xs font-bold">${item.name}</p><p class="text-[11px] text-red-600">Low stock: ${item.stock}</p></div>
+                    </div>
+                `).join('');
+            } else {
+                badge.classList.add('hidden');
+                sidebarBadge.classList.add('hidden');
+                list.innerHTML = '<p class="p-4 text-xs text-slate-400 text-center">No alerts.</p>';
+            }
+        }
+        function toggleNotificationDropdown() { document.getElementById('notif-dropdown').classList.toggle('hidden'); }
+
+        // --- TABS & NAVIGATION ---
+        function showTab(tabId) {
+            if(tabId==='staff' && !isAdminLoggedIn)return alert('Administrator access required.');
+            if(tabId==='staff')renderStaff();
+            if(tabId==='suppliers' && activeShop && !planAllows('suppliers'))return alert('Supplier management is available on Silver and Golden plans.');
+            if(tabId==='chat' && activeShop && !planAllows('chat'))return alert('Staff chat is available on Silver and Golden plans.');
+            ['dashboard', 'products', 'inventory', 'finance', 'suppliers', 'customers', 'reports', 'pos', 'chat', 'subscription'].forEach(t => {
+                const el = document.getElementById(`tab-${t}`);
+                if (el) el.classList.add('hidden');
+                const nav = document.getElementById(`nav-${t}`);
+                if (nav) nav.className = "workspace-link";
+            });
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            const activeNav = document.getElementById(`nav-${tabId}`);
+            if (activeNav) activeNav.className = "workspace-link bg-slatebrand text-white";
+
+            if (tabId === 'dashboard') renderDashboard();
+            if (tabId === 'inventory') renderInventory();
+            if (tabId === 'suppliers') renderSuppliers();
+            if (tabId === 'customers') renderCustomers();
+            if (tabId === 'reports') renderReports();
+            if (tabId === 'pos') renderPOSCatalog();
+            if (tabId === 'chat') renderChat();
+            if (tabId === 'subscription') { const el=document.getElementById('current-plan-label'); if(el)el.textContent=(activeShop?.plan||'Not selected').toUpperCase(); }
+            lucide.createIcons();
+        }
+
+        // --- DASHBOARD & CHARTS ---
+        function updateSalesTargetPrompt() {
+            const val = prompt('Enter new monthly sales target:', salesTarget);
+            if (val && !isNaN(val)) { salesTarget = parseFloat(val); saveData(); renderDashboard(); }
+        }
+        function renderDashboard() {
+            const rev = transactions.reduce((s, t) => s + t.total, 0);
+            const profit = transactions.reduce((s, t) => s + t.profit, 0);
+            const exp = expenditures.reduce((s, e) => s + e.amount, 0);
+            const net = profit - exp;
+
+            document.getElementById('stat-revenue').innerText = formatMoney(rev);
+            document.getElementById('stat-gross-profit').innerText = formatMoney(profit);
+            document.getElementById('stat-expenditure').innerText = formatMoney(exp);
+            document.getElementById('stat-net-profit').innerText = formatMoney(net);
+            document.getElementById('dashboard-current-rev').innerText = formatMoney(rev);
+            document.getElementById('dashboard-target-val').innerText = formatMoney(salesTarget);
+
+            const pct = Math.min(100, Math.round((rev / salesTarget) * 100));
+            document.getElementById('target-percentage').innerText = `${pct}% Achieved`;
+            document.getElementById('target-progress-bar').style.width = `${pct}%`;
+
+            // Chart.js
+            const ctx = document.getElementById('salesChart').getContext('2d');
+            if (salesChartInstance) salesChartInstance.destroy();
+            salesChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Gross Revenue', 'Gross Profit', 'Expenses', 'Net Profit'],
+                    datasets: [{
+                        label: 'Financial Breakdown',
+                        data: [rev, profit, exp, net],
+                        backgroundColor: ['#3B82F6', '#10B981', '#F59E0B', net >= 0 ? '#059669' : '#DC2626']
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false }, tooltip:{callbacks:{label:(ctx)=>formatMoney(ctx.raw)}} }, scales:{y:{ticks:{callback:(v)=>compactNumber(v)}}} }
+            });
+
+            // Demand table
+            const sorted = [...products].sort((a,b) => b.soldCount - a.soldCount).slice(0, 5);
+            document.getElementById('dashboard-demand-body').innerHTML = sorted.map(p => `
+                <tr><td class="p-2.5 font-bold">${p.name}</td><td class="p-2.5 text-center">${p.soldCount}</td><td class="p-2.5 text-right text-emerald-600">${formatMoney(p.soldCount * (p.sellingPrice - p.costPrice))}</td></tr>
+            `).join('');
+        }
+
+
+        window.addEventListener('pageshow',()=>{
+          const draft=JSON.parse(sessionStorage.getItem('ss_pending_signup')||'null');
+          if(draft && sessionStorage.getItem('ss_payment_return_pending')){
+            setAuthMode('signup');
+            const map={'signup-shop':'shop','signup-location':'location','signup-shop-phone':'shopPhone','signup-email':'email','signup-name':'adminName','signup-admin-phone':'adminPhone','signup-password':'password'};
+            Object.entries(map).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=draft[key]||'';});
+            document.getElementById('signup-fields').classList.add('hidden');
+            document.getElementById('plan-step').classList.add('hidden');
+            document.getElementById('payment-step').classList.remove('hidden');
+            document.getElementById('auth-title').innerText='Payment return';
+            document.getElementById('auth-subtitle').innerText='Continue after returning from Juma.';
+          }
+        });
+
+                function startVoiceProductName(){if(activeShop&&!planAllows('voice'))return alert('Voice-assisted product entry is available on Silver and Golden plans.');const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return alert('Voice recognition is not supported in this browser. Try a supported browser and allow microphone access.');const rec=new SR();rec.lang='en-US';rec.interimResults=false;rec.maxAlternatives=1;rec.onresult=e=>{document.getElementById('reg-name').value=e.results[0][0].transcript;};rec.onerror=()=>alert('Microphone recognition failed. Check microphone permission and try again.');rec.start();}
+
+        // --- PRODUCT REGISTRATION ---
+        function generateRandomBarcode() {
+            document.getElementById('reg-barcode').value = '618' + Math.floor(10000000 + Math.random() * 90000000);
+        }
+        function startAdminScanner() {
+            if (adminScanner) return;
+            adminScanner = new Html5Qrcode("admin-reader");
+            adminScanner.start({ facingMode: "environment" }, scannerConfig, (code) => {
+                document.getElementById('reg-barcode').value = code;
+                adminScanner.stop().catch(()=>{}); adminScanner = null;
+            }, ()=>{});
+        }
+        function saveRegisteredProduct(e) {
+            e.preventDefault();
+            products.push({
+                id: Date.now().toString(),
+                name: document.getElementById('reg-name').value,
+                barcode: document.getElementById('reg-barcode').value,
+                aliases: [],
+                category: document.getElementById('reg-category').value,
+                costPrice: parseFloat(document.getElementById('reg-cost').value),
+                sellingPrice: parseFloat(document.getElementById('reg-selling').value),
+                stock: parseInt(document.getElementById('reg-qty').value),
+                minStock: parseInt(document.getElementById('reg-min').value),
+                expiry: document.getElementById('reg-expiry').value || '2030-01-01',
+                soldCount: 0
+            });
+            saveData();
+            e.target.reset();
+            showTab('inventory');
+        }
+
+        function linkProductBarcodes(id){const p=products.find(x=>x.id===id);if(!p)return;const raw=prompt('Add barcode aliases for '+p.name+' (separate multiple values with commas):',(p.aliases||[]).join(','));if(raw===null)return;p.aliases=p.aliases||[];raw.split(',').map(x=>x.trim()).filter(Boolean).forEach(x=>{if(x!==p.barcode&&!products.some(q=>q.id!==id&&(q.barcode===x||(q.aliases||[]).includes(x)))&&!p.aliases.includes(x))p.aliases.push(x)});saveData();renderInventory();alert('Barcode aliases saved.');}
+
+        // --- INVENTORY & AUDIT ---
+        function renderInventory() {
+            document.getElementById('inventory-table-body').innerHTML = products.map(p => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <td class="p-3 font-bold">${p.name}</td>
+                    <td class="p-3 font-mono text-xs">${p.barcode}</td>
+                    <td class="p-3">${formatMoney(p.sellingPrice)}</td>
+                    <td class="p-3 font-bold ${p.stock <= p.minStock ? 'text-red-600' : ''}">${p.stock}</td>
+                    <td class="p-3 text-xs">${p.expiry}</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${p.stock <= p.minStock ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">${p.stock <= p.minStock ? 'Low Stock' : 'OK'}</span></td>
+                    <td class="p-3 text-right"><button onclick="quickRestock('${p.id}')" class="text-xs bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg font-bold">+ Stock</button> <button onclick="linkProductBarcodes('${p.id}')" class="text-xs bg-amber-100 text-amber-800 px-3 py-1.5 rounded-lg font-bold">Barcodes</button></td>
+                </tr>
+            `).join('');
+        }
+        function quickRestock(id) {
+            const qty = prompt('Add stock quantity:', '10');
+            if (qty && !isNaN(qty)) {
+                products.find(p => p.id === id).stock += parseInt(qty);
+                saveData(); renderInventory();
+            }
+        }
+        function openStockAuditModal() {
+            const auditName = prompt('Executing Physical Stock Audit.\nEnter product name or barcode to recount:');
+            const prod = products.find(p => p.name.toLowerCase().includes(auditName.toLowerCase()) || p.barcode === auditName);
+            if (prod) {
+                const count = prompt(`Product: ${prod.name}\nSystem Stock: ${prod.stock}\nEnter physical count:`);
+                if (count !== null && !isNaN(count)) {
+                    prod.stock = parseInt(count);
+                    saveData(); renderInventory(); alert('Stock audit discrepancy reconciled.');
+                }
+            } else alert('Product not found.');
+        }
+
+        // --- EXPENSES & SHIFT FLOAT ---
+        function setShiftFloat() {
+            const f = prompt('Enter opening cash drawer float:', shiftFloat);
+            if (f && !isNaN(f)) { shiftFloat = parseFloat(f); saveData(); renderFinance(); }
+        }
+        function recordWithdrawal(e) {
+            e.preventDefault();
+            expenditures.unshift({
+                date: new Date().toLocaleDateString(),
+                category: document.getElementById('exp-category').value,
+                reason: document.getElementById('exp-reason').value,
+                amount: parseFloat(document.getElementById('exp-amount').value)
+            });
+            saveData(); e.target.reset(); renderFinance();
+        }
+        function renderFinance() {
+            document.getElementById('shift-float-display').innerText = formatMoney(shiftFloat);
+            document.getElementById('expenses-table-body').innerHTML = expenditures.map(e => `
+                <tr><td class="p-3 text-xs">${e.date}</td><td class="p-3 font-bold">${e.category}</td><td class="p-3">${e.reason}</td><td class="p-3 text-right text-red-600">-${formatMoney(e.amount)}</td></tr>
+            `).join('');
+        }
+
+        // --- SUPPLIERS & CUSTOMERS ---
+        function openSupplierModal() { document.getElementById('supplier-modal').classList.remove('hidden'); }
+        function saveSupplier(e) {
+            e.preventDefault();
+            suppliers.push({ name: document.getElementById('sup-name').value, contact: document.getElementById('sup-contact').value, item: document.getElementById('sup-item').value });
+            saveData(); document.getElementById('supplier-modal').classList.add('hidden'); renderSuppliers();
+        }
+        function renderSuppliers() {
+            document.getElementById('suppliers-grid').innerHTML = suppliers.map(s => `
+                <div class="p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-1">
+                    <h4 class="font-bold text-slatebrand dark:text-white">${s.name}</h4>
+                    <p class="text-xs text-slate-500">Contact: ${s.contact}</p>
+                    <p class="text-xs font-semibold text-amber-600">Supplies: ${s.item}</p>
+                </div>
+            `).join('');
+        }
+
+        function openCustomerModal() { document.getElementById('customer-modal').classList.remove('hidden'); }
+        function saveCustomer(e) {
+            e.preventDefault();
+            customers.push({ name: document.getElementById('cust-name').value, phone: document.getElementById('cust-phone').value, points: 0, creditDebt: 0 });
+            saveData(); document.getElementById('customer-modal').classList.add('hidden'); renderCustomers();
+        }
+        function renderCustomers() {
+            document.getElementById('customers-table-body').innerHTML = customers.map(c => `
+                <tr><td class="p-3 font-bold">${c.name}</td><td class="p-3 text-xs">${c.phone}</td><td class="p-3">${c.points} pts</td><td class="p-3 text-amber-600">${formatMoney(c.creditDebt)}</td><td class="p-3 text-right"><button onclick="settleCustomerDebt('${c.phone}')" class="text-xs bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg font-bold">Settle Debt</button></td></tr>
+            `).join('');
+        }
+        function settleCustomerDebt(phone) {
+            const cust = customers.find(c => c.phone === phone);
+            const amt = prompt(`Settle debt for ${cust.name}. Current debt: ${cust.creditDebt}\nEnter payment amount:`);
+            if (amt && !isNaN(amt)) { cust.creditDebt -= parseFloat(amt); saveData(); renderCustomers(); }
+        }
+
+        // --- REPORTS & VALUATION ---
+        function renderReports() {
+            let costVal = products.reduce((s, p) => s + (p.costPrice * p.stock), 0);
+            let sellVal = products.reduce((s, p) => s + (p.sellingPrice * p.stock), 0);
+            document.getElementById('val-cost').innerText = formatMoney(costVal);
+            document.getElementById('val-selling').innerText = formatMoney(sellVal);
+        }
+        function exportCSVData() {
+            let csv = "Name,Barcode,Cost,Selling,Stock\n" + products.map(p => `"${p.name}","${p.barcode}",${p.costPrice},${p.sellingPrice},${p.stock}`).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = 'inventory_valuation.csv'; a.click();
+        }
+
+        // --- POS TERMINAL & CART ---
+        function startPOSScanner() {
+            const container = document.getElementById('pos-scanner-container');
+            container.classList.remove('hidden');
+            if (posScanner) return;
+            posScanner = new Html5Qrcode("pos-scanner-container");
+            posScanner.start({ facingMode: "environment" }, scannerConfig, (code) => {
+                processScannedCode(code);
+                posScanner.stop().catch(()=>{}); posScanner = null; container.classList.add('hidden');
+            }, ()=>{});
+        }
+        function handlePOSScan(e) {
+            if (e.key === 'Enter') { processScannedCode(e.target.value.trim()); e.target.value = ''; }
+        }
+        function processScannedCode(code) {
+            const prod = products.find(p => p.barcode === code || (p.aliases || []).includes(code));
+            if (prod) addToCart(prod.id); else alert('Barcode not found');
+        }
+        function addToCart(id) {
+            const p = products.find(x => x.id === id);
+            if (!p || p.stock <= 0) return alert('Out of stock');
+            let item = cart.find(i => i.id === id);
+            if (item) item.qty++; else cart.push({ id: p.id, name: p.name, price: p.sellingPrice, cost: p.costPrice, qty: 1 });
+            renderCart();
+        }
+        let cartDiscountPct = 0;
+        function applyCartDiscount() {
+            const d = prompt('Enter discount percentage (e.g. 5 for 5%):', '0');
+            if (d && !isNaN(d)) { cartDiscountPct = parseFloat(d); renderCart(); }
+        }
+        function renderCart() {
+            const container = document.getElementById('cart-items-container');
+            if (cart.length === 0) { container.innerHTML = '<p class="text-sm text-slate-400 text-center py-12">Cart is empty</p>'; document.getElementById('cart-total-amount').innerText = formatMoney(0); return; }
+            let subtotal = cart.reduce((s, i) => s + (i.price * i.qty), 0);
+            subtotal -= subtotal * (cartDiscountPct / 100);
+            let vat = subtotal * 0.18; // URA VAT
+            let total = subtotal;
+
+            document.getElementById('cart-vat-amount').innerText = formatMoney(vat);
+            document.getElementById('cart-total-amount').innerText = formatMoney(total);
+            document.getElementById('cart-item-count').innerText = `${cart.reduce((s,i)=>s+i.qty,0)} items`;
+
+            container.innerHTML = cart.map((i, idx) => `
+                <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-800 p-2.5 rounded-xl text-xs">
+                    <div><p class="font-bold">${i.name}</p><p>${formatMoney(i.price)} × ${i.qty}</p></div>
+                    <button onclick="cart.splice(${idx},1);renderCart()" class="text-red-600 font-bold px-2">×</button>
+                </div>
+            `).join('');
+        }
+        function completeSale() {
+            if (cart.length === 0) return;
+            let total = cart.reduce((s, i) => s + (i.price * i.qty), 0);
+            let profit = cart.reduce((s, i) => s + ((i.price - i.cost) * i.qty), 0);
+
+            cart.forEach(ci => { products.find(p => p.id === ci.id).stock -= ci.qty; products.find(p => p.id === ci.id).soldCount += ci.qty; });
+            transactions.unshift({ id: 'TX-' + Math.floor(100000+Math.random()*900000), time: new Date().toLocaleTimeString(), total, profit });
+            saveData();
+            document.getElementById('receipt-details').innerHTML = `<p>Sale Completed!</p><p>Total: ${formatMoney(total)}</p>`;
+            document.getElementById('receipt-modal').classList.remove('hidden');
+            cart = []; cartDiscountPct = 0; renderCart(); renderPOSCatalog();
+        }
+        function closeReceiptModal() { document.getElementById('receipt-modal').classList.add('hidden'); }
+        function openRefundModal() { alert('Return & Refund module: Select transaction ID to reverse items back into inventory.'); }
+        function renderPOSCatalog(filter = '') {
+            const grid = document.getElementById('pos-catalog-grid');
+            if (!grid) return;
+            grid.innerHTML = products.filter(p => p.name.toLowerCase().includes(filter)).map(p => `
+                <div onclick="addToCart('${p.id}')" class="p-3 bg-white dark:bg-slate-800 border dark:border-slate-700 rounded-xl cursor-pointer hover:border-amber-500">
+                    <p class="text-xs font-extrabold truncate">${p.name}</p>
+                    <p class="text-xs text-amber-600 mt-2 font-bold">${formatMoney(p.sellingPrice)}</p>
+                </div>
+            `).join('');
+        }
+
+        // --- CHAT ---
+        function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            if (!input.value.trim()) return;
+            messages.push({ sender: 'Staff', text: input.value });
+            saveData(); input.value = ''; renderChat();
+        }
+        function renderChat() {
+            document.getElementById('chat-messages').innerHTML = messages.map(m => `
+                <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border dark:border-slate-800 text-xs">
+                    <span class="font-bold text-amber-500 block">${m.sender}</span><span>${m.text}</span>
+                </div>
+            `).join('');
+        }
+
+        window.onload = () => { lucide.createIcons(); updateNotifications(); renderPOSCatalog(); setAuthMode('login'); document.getElementById('auth-modal').classList.remove('hidden'); };
+    
+        // --- BACKEND API SYNC WIRING (NEON + NETLIFY FUNCTIONS) ---
+        async function hydrateFromBackend() {
+            if (!window.SmartStockAPI || !window.SmartStockAPI.getToken()) return false;
+            try {
+                const state = await window.SmartStockAPI.getState();
+                activeShop = state.shop;
+                products = (state.products || []).map(p => ({
+                    id: String(p.id),
+                    name: p.name,
+                    barcode: p.barcode,
+                    aliases: p.aliases || [],
+                    category: p.category || 'Groceries',
+                    costPrice: Number(p.cost_price || 0),
+                    sellingPrice: Number(p.selling_price || 0),
+                    stock: Number(p.stock || 0),
+                    minStock: Number(p.min_stock || 5),
+                    expiry: p.expiry_date || '2030-01-01',
+                    soldCount: Number(p.sold_count || 0)
+                }));
+                transactions = (state.transactions || []).map(t => ({
+                    id: t.tx_code,
+                    time: new Date(t.created_at).toLocaleTimeString(),
+                    total: Number(t.total_amount || 0),
+                    profit: Number(t.profit_amount || 0)
+                }));
+                expenditures = (state.expenditures || []).map(e => ({
+                    date: new Date(e.created_at).toLocaleDateString(),
+                    category: e.category,
+                    reason: e.reason,
+                    amount: Number(e.amount || 0)
+                }));
+                suppliers = (state.suppliers || []).map(s => ({
+                    name: s.name, contact: s.contact, item: s.item_supplied
+                }));
+                customers = (state.customers || []).map(c => ({
+                    id: c.id, name: c.name, phone: c.phone, points: Number(c.points || 0), creditDebt: Number(c.credit_debt || 0)
+                }));
+                messages = (state.messages || []).map(m => ({
+                    sender: m.sender_name, text: m.body
+                }));
+                if (Array.isArray(state.staff) && state.staff.length) {
+                    staffAccounts = state.staff.map(u => ({
+                        shopNo: activeShop.shop_no, name: u.name, phone: u.phone, role: u.role
+                    }));
+                }
+                updateNotifications();
+                renderDashboard();
+                renderInventory();
+                renderPOSCatalog();
+                renderSuppliers();
+                renderCustomers();
+                renderChat();
+                renderStaff();
+                return true;
+            } catch (err) {
+                console.warn('Backend sync fallback to local cache:', err.message);
+                return false;
+            }
+        }
+
+        const _origHandleAuthSubmit = handleAuthSubmit;
+        handleAuthSubmit = async function(e) {
+            e.preventDefault();
+            if (isSignupMode) return;
+            const shopNo = document.getElementById('login-shop-number').value.trim();
+            const role = document.getElementById('login-role').value;
+            const user = document.getElementById('login-user').value.trim();
+            const pass = document.getElementById('login-password').value;
+            try {
+                const data = await window.SmartStockAPI.login(shopNo, role, user, pass);
+                window.SmartStockAPI.setToken(data.token);
+                activeShop = data.shop;
+                currentUser = data.user;
+                adminUser = { name: data.user.name, phone: data.user.phone };
+                closeAuthModal();
+                await hydrateFromBackend();
+                if (role === 'admin') unlockAdminDashboard();
+                else if (role === 'cashier') unlockCashierDashboard();
+                else unlockSupplierDashboard();
+            } catch (err) {
+                // Fallback to local demo login if backend is not yet configured
+                _origHandleAuthSubmit(e);
+            }
+        };
+
+        const _origCompleteShopSignup = completeShopSignup;
+        completeShopSignup = async function() {
+            const draft = JSON.parse(sessionStorage.getItem('ss_pending_signup') || 'null');
+            const plan = (draft && draft.plan) || selectedPlan();
+            const shopName = (draft && draft.shop) || document.getElementById('signup-shop').value.trim();
+            const adminPhone = (draft && draft.adminPhone) || document.getElementById('signup-admin-phone').value.trim();
+            const pass = (draft && draft.password) || document.getElementById('signup-password').value;
+            if (!plan) return alert('Please choose a subscription plan.');
+            if (!sessionStorage.getItem('ss_payment_return_pending')) return alert('Please choose a plan and complete the payment step first.');
+            try {
+                const data = await window.SmartStockAPI.signup({
+                    shopName,
+                    location: (draft && draft.location) || document.getElementById('signup-location').value.trim(),
+                    shopPhone: (draft && draft.shopPhone) || document.getElementById('signup-shop-phone').value.trim(),
+                    email: (draft && draft.email) || document.getElementById('signup-email').value.trim(),
+                    adminName: (draft && draft.adminName) || document.getElementById('signup-name').value.trim(),
+                    adminPhone,
+                    password: pass,
+                    plan
+                });
+                window.SmartStockAPI.setToken(data.token);
+                sessionStorage.removeItem('ss_pending_signup');
+                sessionStorage.removeItem('ss_payment_return_pending');
+                activeShop = data.shop;
+                currentUser = data.user;
+                adminUser = { name: data.user.name, phone: data.user.phone };
+                alert('Shop created! Your Shop Number is: ' + data.shop.shop_no + '. Save this to sign in from any device.');
+                closeAuthModal();
+                await hydrateFromBackend();
+                unlockAdminDashboard();
+            } catch (err) {
+                _origCompleteShopSignup();
+            }
+        };
+
+        const _origLogoutAdmin = logoutAdmin;
+        logoutAdmin = function() {
+            window.SmartStockAPI.setToken(null);
+            _origLogoutAdmin();
+        };
+
+        const _origSaveRegisteredProduct = saveRegisteredProduct;
+        saveRegisteredProduct = async function(e) {
+            e.preventDefault();
+            const payload = {
+                name: document.getElementById('reg-name').value,
+                barcode: document.getElementById('reg-barcode').value,
+                category: document.getElementById('reg-category').value,
+                costPrice: parseFloat(document.getElementById('reg-cost').value),
+                sellingPrice: parseFloat(document.getElementById('reg-selling').value),
+                stock: parseInt(document.getElementById('reg-qty').value),
+                minStock: parseInt(document.getElementById('reg-min').value),
+                expiry: document.getElementById('reg-expiry').value || null
+            };
+            if (window.SmartStockAPI.getToken()) {
+                try {
+                    await window.SmartStockAPI.addProduct(payload);
+                    e.target.reset();
+                    await hydrateFromBackend();
+                    showTab('inventory');
+                    return;
+                } catch (err) { console.warn(err.message); }
+            }
+            _origSaveRegisteredProduct(e);
+        };
+
+        const _origCompleteSale = completeSale;
+        completeSale = async function() {
+            if (cart.length === 0) return;
+            const subtotal = cart.reduce((s, i) => s + (i.price * i.qty), 0);
+            const discounted = subtotal - subtotal * (cartDiscountPct / 100);
+            const vat = discounted * 0.18;
+            const profit = cart.reduce((s, i) => s + ((i.price - i.cost) * i.qty), 0);
+            const method = document.getElementById('payment-method')?.value || 'Cash';
+            if (window.SmartStockAPI.getToken()) {
+                try {
+                    const tx = await window.SmartStockAPI.createTransaction({
+                        items: cart, paymentMethod: method, discountPct: cartDiscountPct,
+                        vatAmount: vat, total: discounted, profit
+                    });
+                    document.getElementById('receipt-details').innerHTML = `<p>Sale Completed! (${tx.tx_code})</p><p>Total: ${formatMoney(discounted)}</p>`;
+                    document.getElementById('receipt-modal').classList.remove('hidden');
+                    cart = []; cartDiscountPct = 0; renderCart();
+                    await hydrateFromBackend();
+                    return;
+                } catch (err) { console.warn(err.message); }
+            }
+            _origCompleteSale();
+        };
+
+        const _origSendChatMessage = sendChatMessage;
+        sendChatMessage = async function() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            if (window.SmartStockAPI.getToken()) {
+                try {
+                    await window.SmartStockAPI.sendMessage(text);
+                    input.value = '';
+                    await hydrateFromBackend();
+                    return;
+                } catch (err) { console.warn(err.message); }
+            }
+            _origSendChatMessage();
+        };
+
+    </script>
+</body>
+</html>
